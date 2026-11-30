@@ -45,13 +45,13 @@ _(2.3)_ point to the acceptance criteria in `requirements.md`.
       profile link, non-Instagram link, empty text.
 
 - [ ] 4. Video extraction
-  - [ ] 4.1 Models and interface
+  - [x] 4.1 Models and interface
     - `VideoInfo`, `ExtractError`, `VideoExtractor` as in the design.
   - [ ] 4.2 Extractors confirmed in task 2
     - One class per working method, each mapping HTTP status and page content to `VideoInfo` or an
       `ExtractError` (`Private`, `NotFound`, `NoVideo`, `Blocked`, `Unrecognized`).
     - _(2.1, 3.1, 3.5)_
-  - [ ] 4.3 `ExtractorChain`
+  - [x] 4.3 `ExtractorChain`
     - Tries extractors in order, returns the first success; otherwise the most specific error
       (`Private`/`NotFound`/`NoVideo` > `Blocked` > `Unrecognized`).
   - [ ] 4.4 Tests
@@ -59,21 +59,21 @@ _(2.3)_ point to the acceptance criteria in `requirements.md`.
       photo post, private post, 404, login wall, unexpected HTML.
     - Chain: fallback order and which error wins.
 
-- [ ] 5. Data layer
-  - [ ] 5.1 Room
+- [x] 5. Data layer
+  - [x] 5.1 Room
     - `DownloadEntity`, `DownloadStatus`, `ErrorType` (with type converters), `DownloadDao`, `AppDatabase`.
     - Unique index on `shortcode`.
-  - [ ] 5.2 `DownloadRepository`
+  - [x] 5.2 `DownloadRepository`
     - `observeAll()` newest first, `findByShortcode`, `upsertQueued`, `updateStatus`, `updateProgress`,
       `markDone`, `markFailed`, `delete`.
     - _(4.1)_
-  - [ ] 5.3 `SettingsRepository` (DataStore)
+  - [x] 5.3 `SettingsRepository` (DataStore)
     - `noticeAccepted` and `notificationPermissionAsked` flows and setters.
-  - [ ] 5.4 Tests
+  - [x] 5.4 Tests
     - In-memory Room: insert, unique shortcode, reuse row on re-download, ordering, status updates.
 
 - [ ] 6. Saving to the Gallery
-  - [ ] 6.1 File naming
+  - [x] 6.1 File naming
     - `<owner>_<shortcode>.mp4` or `<shortcode>.mp4`; replace characters other than letters, digits, `.`, `_`,
       `-` with `_`. Unit tests.
     - _(2.7)_
