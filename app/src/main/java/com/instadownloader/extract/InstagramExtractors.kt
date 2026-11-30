@@ -62,7 +62,7 @@ abstract class InstagramExtractor(
 
     protected fun fail(error: ExtractError): Result<VideoInfo> = Result.failure(ExtractException(error))
 
-    protected fun toResult(shortcode: String, media: MediaFields): Result<VideoInfo>? = when {
+    internal fun toResult(shortcode: String, media: MediaFields): Result<VideoInfo>? = when {
         media.videoUrl != null -> Result.success(
             VideoInfo(shortcode, media.videoUrl.unescapeUrl(), media.owner, media.thumbnailUrl?.unescapeUrl()),
         )
