@@ -4,7 +4,7 @@ Each task builds on the previous ones and ends with code that compiles and passe
 _(2.3)_ point to the acceptance criteria in `requirements.md`.
 
 - [ ] 1. Project setup
-  - [ ] 1.1 Create the Gradle project
+  - [x] 1.1 Create the Gradle project
     - Single `app` module, Kotlin DSL, version catalog (`gradle/libs.versions.toml`), Gradle wrapper.
     - Package `com.instadownloader`, minSdk 26, targetSdk/compileSdk 35, Java 17 toolchain.
     - Add the libraries from the design: Compose + Material 3, Navigation Compose, WorkManager, OkHttp,
@@ -14,7 +14,7 @@ _(2.3)_ point to the acceptance criteria in `requirements.md`.
     - Empty `MainActivity` showing a placeholder screen.
     - `.gitignore`, `README.md` with build and install steps (`./gradlew assembleDebug`, `adb install`).
     - _(5.1)_
-  - [ ] 1.2 Package structure and DI modules
+  - [x] 1.2 Package structure and DI modules
     - Packages `ui`, `share`, `domain`, `extract`, `download`, `data`, `di`.
     - Hilt modules providing a shared `OkHttpClient` (desktop browser user agent, 30 s timeouts), DataStore
       and `WorkManager`. The Room database is provided in task 5.
@@ -34,13 +34,13 @@ _(2.3)_ point to the acceptance criteria in `requirements.md`.
   - If a method no longer works, drop it from the chain and update `design.md`. If none works, stop and report
     before continuing.
 
-- [ ] 3. Link parsing
-  - [ ] 3.1 Implement `LinkParser`
+- [x] 3. Link parsing
+  - [x] 3.1 Implement `LinkParser`
     - Find the first URL in shared text; accept `instagram.com`, `www.` and `m.` hosts with `/p/`, `/reel/`,
       `/reels/`, `/tv/` paths; build `cleanUrl` without query or fragment; reject stories, profiles and other
       hosts.
     - _(1.3, 1.4)_
-  - [ ] 3.2 Unit tests for `LinkParser`
+  - [x] 3.2 Unit tests for `LinkParser`
     - Reels, posts, `/tv/`, `m.` host, link inside a caption, `?igsh=` and `?utm_source=` removed, story link,
       profile link, non-Instagram link, empty text.
 
