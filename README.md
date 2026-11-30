@@ -12,6 +12,11 @@ The spec is in `.kiro/specs/insta-downloader/` (requirements, design, tasks).
 
 The app is built by GitHub Actions on every push to `main` (workflow `.github/workflows/android.yml`).
 
+Direct link to the latest APK (no login needed, open it on the phone):
+https://github.com/petargeorgiev123/InstaDownLoader/releases/download/latest-build/InstaDownLoader.apk
+
+Or from the run artifacts (needs a GitHub login):
+
 1. Open the repository on GitHub, go to **Actions**, open the latest **Android build** run.
 2. Download the **InstaDownLoader-N** artifact (a zip) and unzip it to get `app-debug.apk`.
 3. Copy it to the phone and open it. Allow "Install unknown apps" for your file manager or browser when asked.
