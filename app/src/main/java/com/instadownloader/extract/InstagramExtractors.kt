@@ -26,6 +26,9 @@ abstract class InstagramExtractor(
     protected val baseUrl: HttpUrl,
 ) : VideoExtractor {
 
+    /** Shown in failure reports. */
+    private val name: String = this::class.java.simpleName
+
     protected abstract fun request(shortcode: String): Request
 
     /** Reads a 200 response body that is not a login page. */
@@ -34,7 +37,7 @@ abstract class InstagramExtractor(
     override suspend fun extract(shortcode: String): Result<VideoInfo> = withContext(Dispatchers.IO) {
         try {
             val request = request(shortcode).newBuilder()
-                .tag(ShortcodeTag::class.java, ShortcodeTag(shortcode, javaClass.simpleName))
+                .tag(ShortcodeTag::class.java, ShortcodeTag(shortcode, name))
                 .build()
             client.newCall(request).execute().use { response ->
                 statusError(response)?.let { return@withContext fail(it) }
