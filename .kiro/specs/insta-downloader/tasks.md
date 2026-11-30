@@ -77,7 +77,7 @@ _(2.3)_ point to the acceptance criteria in `requirements.md`.
     - `<owner>_<shortcode>.mp4` or `<shortcode>.mp4`; replace characters other than letters, digits, `.`, `_`,
       `-` with `_`. Unit tests.
     - _(2.7)_
-  - [ ] 6.2 `MediaStoreSaver`
+  - [x] 6.2 `MediaStoreSaver`
     - API 29+: `MediaStore.Video.Media` insert in `Movies/InstaDownLoader` with `IS_PENDING`, write, publish.
     - API 26–28: write to the public Movies folder and run `MediaScannerConnection.scanFile`;
       `WRITE_EXTERNAL_STORAGE` declared with `maxSdkVersion="28"`.
@@ -87,7 +87,7 @@ _(2.3)_ point to the acceptance criteria in `requirements.md`.
     - On an emulator: create, write, publish, check `exists`, delete.
 
 - [ ] 7. Notifications
-  - [ ] 7.1 `DownloadNotifier`
+  - [x] 7.1 `DownloadNotifier`
     - Channels `downloads_progress` and `downloads_result`.
     - Progress (with Cancel), Download complete (tap opens the video, Share action), Already downloaded
       (Open, Download again), Failed (Retry when retryable, with the messages from the design's error table).
@@ -98,11 +98,11 @@ _(2.3)_ point to the acceptance criteria in `requirements.md`.
     - Each notification is posted on the right channel with the right actions and text.
 
 - [ ] 8. Background download
-  - [ ] 8.1 `FileDownloader`
+  - [x] 8.1 `FileDownloader`
     - OkHttp streaming in 64 KB chunks with a progress callback limited to one update every 500 ms; reports
       unknown size as null progress.
     - _(2.2)_
-  - [ ] 8.2 `DownloadWorker` (`@HiltWorker`, foreground)
+  - [x] 8.2 `DownloadWorker` (`@HiltWorker`, foreground)
     - Steps from the design: EXTRACTING → space check → DOWNLOADING → publish → DONE.
     - Network errors return `Result.retry()` with exponential backoff from 10 s; after 3 attempts mark
       `FAILED` with `NETWORK`.
@@ -112,18 +112,18 @@ _(2.3)_ point to the acceptance criteria in `requirements.md`.
   - [ ] 8.3 Worker tests (Robolectric + `TestListenableWorkerBuilder`, MockWebServer)
     - Success, extraction error, retry then failure after 3 attempts, cancel removes the partial file, no space.
 
-- [ ] 9. Starting downloads
-  - [ ] 9.1 `StartDownloadUseCase`
+- [x] 9. Starting downloads
+  - [x] 9.1 `StartDownloadUseCase`
     - Parse; if already `DONE` and the file exists, return `AlreadyDownloaded` and post that notification;
       otherwise upsert `QUEUED` and enqueue unique work `download-<shortcode>` with `KEEP`; `force` skips the
       duplicate check.
     - _(1.1, 1.3, 2.6)_
-  - [ ] 9.2 Unit tests
+  - [x] 9.2 Unit tests
     - New link, invalid link, duplicate with existing file, duplicate with missing file, force, same link shared
       twice in a row enqueues once.
 
 - [ ] 10. Share flow (main feature)
-  - [ ] 10.1 `ShareReceiverActivity`
+  - [x] 10.1 `ShareReceiverActivity`
     - Manifest: `ACTION_SEND` + `text/plain` intent filter, translucent no-title theme,
       `excludeFromRecents`, `noHistory`, own `taskAffinity`.
     - Read `EXTRA_TEXT`, call the use case, show the Toast ("Download started", "This is not an Instagram post
@@ -137,15 +137,15 @@ _(2.3)_ point to the acceptance criteria in `requirements.md`.
       `download-<shortcode>`.
 
 - [ ] 11. App screens
-  - [ ] 11.1 First-launch notice
+  - [x] 11.1 First-launch notice
     - Full-screen dialog with the text from the design and "I understand"; stores acceptance; if a shared link
       was waiting, starts its download after acceptance.
     - _(1.5, 5.6)_
-  - [ ] 11.2 Home screen
+  - [x] 11.2 Home screen
     - Link field, paste button, Download button; "Use copied link" chip when the clipboard holds a post link,
       without filling the field automatically.
     - _(1b.1–1b.3)_
-  - [ ] 11.3 History screen
+  - [x] 11.3 History screen
     - List from `observeAll()` with thumbnail, account, date and status chip (Queued / Waiting for connection,
       Downloading NN%, Done, Failed with reason, Cancelled, File missing).
     - Tap Done row opens the video; menu with Share, Retry, Cancel, Delete; Delete dialog with "Also delete the
