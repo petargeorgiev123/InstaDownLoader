@@ -1,4 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">InstaDownLoader</string>
+    <string name="share_target_label">Download video</string>
+
+    <!-- Share flow -->
+    <string name="download_started">Download started</string>
+    <string name="not_instagram_link">This is not an Instagram post link</string>
+    <string name="already_downloaded">Already downloaded</string>
+
+    <!-- Notifications -->
+    <string name="channel_progress">Downloads in progress</string>
+    <string name="channel_result">Download results</string>
+    <string name="notif_preparing">Finding the video…</string>
+    <string name="notif_downloading">Downloading video</string>
+    <string name="notif_done">Download complete</string>
+    <string name="notif_done_text">Tap to watch</string>
+    <string name="notif_already_text">This video is already in your Gallery</string>
+    <string name="notif_failed">Download failed</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_share">Share</string>
+    <string name="action_open">Open</string>
+    <string name="action_download_again">Download again</string>
+    <string name="action_retry">Retry</string>
+
+    <!-- Errors -->
+    <string name="error_private">This post is from a private account</string>
+    <string name="error_not_found">This post was deleted or doesn\'t exist</string>
+    <string name="error_no_video">This post has no video</string>
+    <string name="error_not_working">Downloads from Instagram are not working right now</string>
+    <string name="error_network">No internet connection</string>
+    <string name="error_no_space">Not enough free space on the phone</string>
+
+    <!-- Screens -->
+    <string name="notice_title">Before you start</string>
+    <string name="notice_text">Only download content you have the right to save. Saving Instagram content may break Instagram\'s Terms of Use.</string>
+    <string name="notice_how">To download a video, tap the share (paper plane) button on it in Instagram and choose InstaDownLoader. You can also paste a link here.</string>
+    <string name="notice_accept">I understand</string>
+    <string name="link_label">Instagram post or Reel link</string>
+    <string name="paste">Paste</string>
+    <string name="download">Download</string>
+    <string name="use_copied_link">Use copied link</string>
+    <string name="history">Downloads</string>
+    <string name="history_empty">No downloads yet. Share a Reel from Instagram to InstaDownLoader.</string>
+    <string name="status_queued">Queued</string>
+    <string name="status_waiting">Waiting for connection</string>
+    <string name="status_extracting">Finding video…</string>
+    <string name="status_downloading">Downloading %1$d%%</string>
+    <string name="status_downloading_unknown">Downloading…</string>
+    <string name="status_done">Done</string>
+    <string name="status_failed">Failed: %1$s</string>
+    <string name="status_cancelled">Cancelled</string>
+    <string name="status_missing">File missing</string>
+    <string name="menu_more">More</string>
+    <string name="delete">Delete</string>
+    <string name="delete_title">Delete download?</string>
+    <string name="delete_file_too">Also delete the video file</string>
+    <string name="dialog_cancel">Cancel</string>
+    <string name="no_player">No app can play this video</string>
 </resources>
