@@ -8,7 +8,9 @@ import com.instadownloader.download.MediaStoreSaver
 import com.instadownloader.download.VideoStore
 import com.instadownloader.extract.EmbedExtractor
 import com.instadownloader.extract.ExtractorChain
+import com.instadownloader.data.InstagramSession
 import com.instadownloader.extract.GraphQlExtractor
+import com.instadownloader.extract.MediaInfoExtractor
 import com.instadownloader.extract.OgMetaExtractor
 import com.instadownloader.extract.VideoExtractor
 import dagger.Binds
@@ -28,11 +30,19 @@ abstract class DownloadModule {
     @Binds abstract fun bindDownloadQueue(impl: DownloadScheduler): DownloadQueue
 
     companion object {
-        /** Order from the design: GraphQL, embed page, og:video meta tags. */
+        /**
+         * Logged-in media API first (the only one that works since Instagram requires login), then the
+         * public-page methods from the original design as fallbacks.
+         */
         @Provides
         @Singleton
-        fun provideVideoExtractor(client: OkHttpClient): VideoExtractor = ExtractorChain(
-            listOf(GraphQlExtractor(client), EmbedExtractor(client), OgMetaExtractor(client)),
+        fun provideVideoExtractor(client: OkHttpClient, session: InstagramSession): VideoExtractor = ExtractorChain(
+            listOf(
+                MediaInfoExtractor(client, loggedIn = { session.refresh() }, csrfToken = session::csrfToken),
+                GraphQlExtractor(client, csrfToken = session::csrfToken),
+                EmbedExtractor(client),
+                OgMetaExtractor(client),
+            ),
         )
 
         @Provides

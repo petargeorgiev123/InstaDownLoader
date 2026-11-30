@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import com.instadownloader.MainActivity
 import com.instadownloader.R
+import com.instadownloader.data.InstagramSession
 import com.instadownloader.data.SettingsRepository
 import com.instadownloader.domain.StartDownloadUseCase
 import com.instadownloader.domain.StartResult
@@ -24,6 +25,7 @@ class ShareReceiverActivity : ComponentActivity() {
 
     @Inject lateinit var startDownload: StartDownloadUseCase
     @Inject lateinit var settings: SettingsRepository
+    @Inject lateinit var session: InstagramSession
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,8 +34,8 @@ class ShareReceiverActivity : ComponentActivity() {
         }.orEmpty()
 
         lifecycleScope.launch {
-            if (!settings.noticeAccepted.first()) {
-                // First use: show the notice; MainActivity starts the download once it's accepted.
+            if (!settings.noticeAccepted.first() || !session.refresh()) {
+                // First use, or not logged in: MainActivity shows the notice / login page, then starts the download.
                 startActivity(
                     Intent(this@ShareReceiverActivity, MainActivity::class.java)
                         .putExtra(MainActivity.EXTRA_SHARED_TEXT, text)

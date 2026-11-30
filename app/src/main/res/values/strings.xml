@@ -58,5 +58,15 @@
     <string name="dialog_cancel">Cancel</string>
     <string name="no_player">No app can play this video</string>
     <string name="send_report">Send report</string>
+
+    <!-- Instagram login -->
+    <string name="error_login_required">Log in to Instagram in InstaDownLoader to download videos</string>
+    <string name="login_title">Log in to Instagram</string>
+    <string name="login_card_text">Instagram only shows videos to people who are logged in. Log in once on Instagram\'s own page: your password goes only to Instagram, and the app keeps just the session, on this phone.</string>
+    <string name="login_card_warning">Instagram may limit accounts that download a lot. A secondary account is safer.</string>
+    <string name="login_button">Log in to Instagram</string>
+    <string name="logged_in">Logged in to Instagram</string>
+    <string name="log_out">Log out</string>
+    <string name="action_log_in">Log in</string>
     <string name="no_report">No report for this download. Tap Retry and try again.</string>
 </resources>

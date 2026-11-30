@@ -8,6 +8,7 @@ import com.instadownloader.R
 import com.instadownloader.data.DownloadEntity
 import com.instadownloader.data.DownloadRepository
 import com.instadownloader.data.DownloadStatus
+import com.instadownloader.data.InstagramSession
 import com.instadownloader.data.SettingsRepository
 import com.instadownloader.domain.StartDownloadUseCase
 import com.instadownloader.domain.StartResult
@@ -34,6 +35,7 @@ class MainViewModel @Inject constructor(
     private val repository: DownloadRepository,
     private val store: VideoStore,
     private val reports: ReportStore,
+    private val session: InstagramSession,
 ) : ViewModel() {
 
     /** Text of the failure report of a post, to share with the developer. */
@@ -53,19 +55,51 @@ class MainViewModel @Inject constructor(
     private val _messages = MutableSharedFlow<Int>(extraBufferCapacity = 4)
     val messages: SharedFlow<Int> = _messages
 
-    /** Link shared before the notice was accepted. */
+    val loggedIn: StateFlow<Boolean> = session.loggedIn
+
+    private val _loginNeeded = MutableStateFlow(false)
+    /** True when the screen should open the login page (a shared link is waiting for a session). */
+    val loginNeeded: StateFlow<Boolean> = _loginNeeded.asStateFlow()
+
+    /** Link shared before the notice was accepted or before logging in. */
     private var pendingShared: String? = null
 
     fun onSharedText(text: String) {
         viewModelScope.launch {
-            if (settings.noticeAccepted.first()) start(text) else pendingShared = text
+            pendingShared = text
+            if (settings.noticeAccepted.first()) startPendingOrAskLogin()
         }
     }
 
     fun acceptNotice() {
         viewModelScope.launch {
             settings.setNoticeAccepted()
-            pendingShared?.let { pendingShared = null; start(it) }
+            startPendingOrAskLogin()
+        }
+    }
+
+    fun onLoginRequestHandled() {
+        _loginNeeded.value = false
+    }
+
+    /** After the login page closes (logged in or not). */
+    fun onLoginFinished() {
+        if (session.refresh()) startPendingOrAskLogin() else pendingShared = null
+    }
+
+    fun refreshSession() {
+        session.refresh()
+    }
+
+    fun logOut() = session.logOut()
+
+    private fun startPendingOrAskLogin() {
+        val text = pendingShared ?: return
+        if (session.refresh()) {
+            pendingShared = null
+            start(text)
+        } else {
+            _loginNeeded.value = true
         }
     }
 

@@ -38,6 +38,13 @@ class ExtractorChainTest {
         assertEquals(ExtractError.NotFound, chain.extract("abc").error())
     }
 
+    @Test fun loginRequiredWinsOverBlockedButNotOverNotFound() = runTest {
+        val blocked = ExtractorChain(listOf(fails(ExtractError.Blocked), fails(ExtractError.LoginRequired)))
+        assertEquals(ExtractError.LoginRequired, blocked.extract("abc").error())
+        val notFound = ExtractorChain(listOf(fails(ExtractError.LoginRequired), fails(ExtractError.NotFound)))
+        assertEquals(ExtractError.NotFound, notFound.extract("abc").error())
+    }
+
     @Test fun blockedWinsOverUnrecognized() = runTest {
         val chain = ExtractorChain(listOf(fails(ExtractError.Unrecognized), fails(ExtractError.Blocked)))
         assertEquals(ExtractError.Blocked, chain.extract("abc").error())

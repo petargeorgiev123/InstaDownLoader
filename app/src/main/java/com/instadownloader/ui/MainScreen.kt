@@ -33,6 +33,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
@@ -149,8 +150,24 @@ private fun HomeScreen(viewModel: MainViewModel) {
     LaunchedEffect(Unit) {
         viewModel.messages.collect { snackbar.showSnackbar(context.getString(it)) }
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshMissing() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshSession()
+        viewModel.refreshMissing()
+    }
     LaunchedEffect(rows.size) { viewModel.refreshMissing() }
+
+    val loggedIn by viewModel.loggedIn.collectAsState()
+    val loginNeeded by viewModel.loginNeeded.collectAsState()
+    val loginLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        viewModel.onLoginFinished()
+    }
+    val openLogin = { loginLauncher.launch(Intent(context, LoginActivity::class.java)) }
+    LaunchedEffect(loginNeeded) {
+        if (loginNeeded) {
+            viewModel.onLoginRequestHandled()
+            openLogin()
+        }
+    }
 
     // Android 10+ only lets the focused app read the clipboard.
     val focused = LocalWindowInfo.current.isWindowFocused
@@ -166,6 +183,8 @@ private fun HomeScreen(viewModel: MainViewModel) {
         ) {
             item {
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.height(12.dp))
+                AccountCard(loggedIn = loggedIn, onLogIn = openLogin, onLogOut = viewModel::logOut)
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = link,
@@ -237,6 +256,26 @@ private fun HomeScreen(viewModel: MainViewModel) {
             onConfirm = { alsoFile -> viewModel.delete(row, alsoFile); toDelete = null },
             onDismiss = { toDelete = null },
         )
+    }
+}
+
+@Composable
+private fun AccountCard(loggedIn: Boolean, onLogIn: () -> Unit, onLogOut: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            if (loggedIn) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.logged_in), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onLogOut) { Text(stringResource(R.string.log_out)) }
+                }
+            } else {
+                Text(stringResource(R.string.login_card_text), style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.login_card_warning), style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(12.dp))
+                Button(onClick = onLogIn, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.login_button)) }
+            }
+        }
     }
 }
 

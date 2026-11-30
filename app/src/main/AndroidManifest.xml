@@ -48,6 +48,12 @@
             </intent-filter>
         </activity>
 
+        <!-- Instagram's own login page in a WebView; the app keeps only the session cookie. -->
+        <activity
+            android:name=".ui.LoginActivity"
+            android:exported="false"
+            android:label="@string/login_title" />
+
         <receiver
             android:name=".download.NotificationActionReceiver"
             android:exported="false" />

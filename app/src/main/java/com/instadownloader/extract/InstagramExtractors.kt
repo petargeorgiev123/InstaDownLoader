@@ -2,6 +2,7 @@ package com.instadownloader.extract
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -14,6 +15,7 @@ import okhttp3.Response
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import java.io.IOException
+import java.math.BigInteger
 
 val INSTAGRAM_BASE_URL: HttpUrl = "https://www.instagram.com/".toHttpUrl()
 
@@ -42,7 +44,7 @@ abstract class InstagramExtractor(
             client.newCall(request).execute().use { response ->
                 statusError(response)?.let { return@withContext fail(it) }
                 val body = response.body?.string().orEmpty()
-                if (isLoginPage(response, body)) return@withContext fail(ExtractError.Blocked)
+                bodyError(response, body)?.let { return@withContext fail(it) }
                 parse(shortcode, body)
             }
         } catch (e: IOException) {
@@ -50,10 +52,11 @@ abstract class InstagramExtractor(
         }
     }
 
-    private fun statusError(response: Response): ExtractError? = when (response.code) {
+    protected open fun statusError(response: Response): ExtractError? = when (response.code) {
         200 -> null
         404, 410 -> ExtractError.NotFound
-        401, 403, 429 -> ExtractError.Blocked
+        401 -> ExtractError.LoginRequired
+        403, 429 -> ExtractError.Blocked
         in 500..599 -> throw IOException("Instagram returned HTTP ${response.code}")
         else -> ExtractError.Unrecognized
     }
@@ -63,12 +66,18 @@ abstract class InstagramExtractor(
      * (`"pageID":"httpErrorPage"`) both for missing posts and for requests it refuses without login,
      * so it can't be told apart from a block and is treated as one (retryable).
      */
-    private fun isLoginPage(response: Response, body: String): Boolean {
+    private fun bodyError(response: Response, body: String): ExtractError? {
         val path = response.request.url.encodedPath
-        return path.startsWith("/accounts/login") || path.startsWith("/challenge") ||
-            body.contains("\"require_login\":true") ||
-            body.contains("\"pageID\":\"httpErrorPage\"") ||
-            body.contains("Please wait a few minutes before you try again")
+        return when {
+            path.startsWith("/accounts/login") ||
+                body.contains("\"require_login\":true") ||
+                body.contains("\"message\":\"login_required\"") -> ExtractError.LoginRequired
+            path.startsWith("/challenge") ||
+                body.contains("checkpoint_required") ||
+                body.contains("\"pageID\":\"httpErrorPage\"") ||
+                body.contains("Please wait a few minutes before you try again") -> ExtractError.Blocked
+            else -> null
+        }
     }
 
     protected fun page(path: String): HttpUrl = baseUrl.resolve(path) ?: error("bad path $path")
@@ -93,15 +102,78 @@ internal fun String.unescapeUrl(): String =
 
 internal fun findEscapedVideoUrl(html: String): String? = escapedVideoUrl.find(html)?.groupValues?.get(1)?.unescapeUrl()
 
-/** POST to the public web GraphQL endpoint with the post query. No cookies, no login. */
+private val SHORTCODE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+
+/**
+ * GET `/api/v1/media/<id>/info/`, the endpoint instagram.com uses for a post when logged in.
+ * Needs the session cookies (sent by the client's cookie jar); without a session it fails at once
+ * with [ExtractError.LoginRequired] instead of making a request.
+ */
+class MediaInfoExtractor(
+    client: OkHttpClient,
+    baseUrl: HttpUrl = INSTAGRAM_BASE_URL,
+    private val loggedIn: () -> Boolean = { true },
+    private val csrfToken: () -> String? = { null },
+) : InstagramExtractor(client, baseUrl) {
+
+    override suspend fun extract(shortcode: String): Result<VideoInfo> =
+        if (loggedIn()) super.extract(shortcode) else fail(ExtractError.LoginRequired)
+
+    override fun request(shortcode: String): Request = Request.Builder()
+        .url(page("api/v1/media/${mediaId(shortcode)}/info/"))
+        .header("X-IG-App-ID", IG_APP_ID)
+        .header("X-Requested-With", "XMLHttpRequest")
+        .header("X-ASBD-ID", "129477")
+        .header("Referer", page("p/$shortcode/").toString())
+        .apply { csrfToken()?.let { header("X-CSRFToken", it) } }
+        .get()
+        .build()
+
+    /** HTTP 400 "Media not found or unavailable": deleted, or private and not followed. */
+    override fun statusError(response: Response): ExtractError? {
+        if (response.code == 400) {
+            val body = runCatching { response.peekBody(64_000).string() }.getOrDefault("")
+            return when {
+                body.contains("not found or unavailable", ignoreCase = true) -> ExtractError.NotFound
+                body.contains("login_required") -> ExtractError.LoginRequired
+                else -> ExtractError.Unrecognized
+            }
+        }
+        return super.statusError(response)
+    }
+
+    override fun parse(shortcode: String, body: String): Result<VideoInfo> {
+        val root = MediaJson.parse(body) as? JsonObject ?: return fail(ExtractError.Unrecognized)
+        val items = root["items"] as? JsonArray ?: return fail(ExtractError.Unrecognized)
+        val first = items.firstOrNull() ?: return fail(ExtractError.NotFound)
+        return toResult(shortcode, MediaJson.find(first)) ?: fail(ExtractError.Unrecognized)
+    }
+
+    companion object {
+        /** Numeric media id: the first 11 shortcode characters are a base-64 number. */
+        fun mediaId(shortcode: String): String {
+            var id = BigInteger.ZERO
+            for (c in shortcode.take(11)) {
+                val digit = SHORTCODE_ALPHABET.indexOf(c)
+                require(digit >= 0) { "Bad shortcode character '$c'" }
+                id = id.shiftLeft(6).add(BigInteger.valueOf(digit.toLong()))
+            }
+            return id.toString()
+        }
+    }
+}
+
+/** POST to the web GraphQL endpoint with the post query. Sends the session cookies when logged in. */
 class GraphQlExtractor(
     client: OkHttpClient,
     baseUrl: HttpUrl = INSTAGRAM_BASE_URL,
     private val docId: String = DOC_ID,
+    private val csrfToken: () -> String? = { null },
 ) : InstagramExtractor(client, baseUrl) {
 
     override fun request(shortcode: String): Request = Request.Builder()
         .url(page("graphql/query"))
+        .apply { csrfToken()?.let { header("X-CSRFToken", it) } }
         .header("X-IG-App-ID", IG_APP_ID)
         .header("X-FB-Friendly-Name", "PolarisPostActionLoadPostQueryQuery")
         .header("X-ASBD-ID", "129477")

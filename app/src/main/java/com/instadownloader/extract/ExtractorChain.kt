@@ -5,8 +5,8 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Tries each extractor in order and returns the first success. When all fail, returns the most useful
- * failure: Private / NotFound / NoVideo, then Blocked, then a network error (worth retrying), then
- * Unrecognized.
+ * failure: Private / NotFound / NoVideo, then LoginRequired, then Blocked, then a network error (worth
+ * retrying), then Unrecognized.
  */
 class ExtractorChain(private val extractors: List<VideoExtractor>) : VideoExtractor {
 
@@ -29,7 +29,8 @@ class ExtractorChain(private val extractors: List<VideoExtractor>) : VideoExtrac
 
     private fun rank(t: Throwable): Int = when {
         t is ExtractException -> when (t.error) {
-            ExtractError.Private, ExtractError.NotFound, ExtractError.NoVideo -> 4
+            ExtractError.Private, ExtractError.NotFound, ExtractError.NoVideo -> 5
+            ExtractError.LoginRequired -> 4
             ExtractError.Blocked -> 3
             ExtractError.Unrecognized -> 1
         }

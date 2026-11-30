@@ -13,7 +13,9 @@ sealed class ExtractError {
     data object NotFound : ExtractError()
     /** Photo post or unsupported carousel. */
     data object NoVideo : ExtractError()
-    /** Rate-limited or login wall. */
+    /** Instagram wants a logged-in session (none, or it expired). */
+    data object LoginRequired : ExtractError()
+    /** Rate-limited, challenge, or Instagram's generic error page. */
     data object Blocked : ExtractError()
     /** The page format changed. */
     data object Unrecognized : ExtractError()

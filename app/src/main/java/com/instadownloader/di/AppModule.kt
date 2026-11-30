@@ -10,6 +10,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import com.instadownloader.data.WebViewCookieJar
 import com.instadownloader.extract.HttpRecorder
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
@@ -28,7 +29,9 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideOkHttpClient(recorder: HttpRecorder): OkHttpClient = OkHttpClient.Builder()
+    fun provideOkHttpClient(recorder: HttpRecorder, cookieJar: WebViewCookieJar): OkHttpClient = OkHttpClient.Builder()
+        // Instagram session from the in-app login; sent to instagram.com only.
+        .cookieJar(cookieJar)
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .addInterceptor { chain ->

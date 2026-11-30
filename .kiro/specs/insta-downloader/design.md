@@ -133,7 +133,26 @@ specific error: `Private`, `NotFound` and `NoVideo` win over `Blocked`, which wi
    the JSON in the page's scripts, or from the `<video>` element.
 3. **OgMetaExtractor**: GETs the post page and reads the `og:video` / `og:video:secure_url` meta tags.
 
-Instagram changes these endpoints without notice, and I haven't checked them against today's Instagram. The
+**Spike result (2026-11-30):** without login all three fail, from a cloud server and from a phone on its own
+network: GraphQL answers HTTP 403 / 401 `{"require_login":true}`, and the embed and post pages answer
+Instagram's generic error page (`"pageID":"httpErrorPage"`, HTTP 200) even for public Reels. So the app now
+logs in (Requirement 5.4):
+
+- `LoginActivity` shows `https://www.instagram.com/accounts/login/` in a WebView (JavaScript on, no file
+  access, navigation limited to instagram.com and facebook.com). It closes when the `sessionid` cookie appears.
+  The password is typed into Instagram's page; the app never reads it.
+- The session stays in the WebView cookie store (app-private, `allowBackup=false`). `WebViewCookieJar` gives
+  those cookies to OkHttp for `instagram.com` hosts only, never to the video CDN.
+- **MediaInfoExtractor** runs first: `GET /api/v1/media/<id>/info/` with `X-IG-App-ID` and `X-CSRFToken`,
+  where `<id>` is the shortcode decoded as base 64. It reads `items[0].video_versions[0].url`,
+  `user.username`, `image_versions2.candidates[0].url` and `media_type` (2 = video). HTTP 400 "Media not found
+  or unavailable" means deleted or private-and-not-followed. The three methods above remain as fallbacks.
+- `ExtractError.LoginRequired` (HTTP 401, login redirect, `require_login`) ranks below Private/NotFound/NoVideo
+  and above Blocked. The worker then drops the `sessionid` cookie, and the failure notification's Log in action
+  opens the login page and retries the post.
+- Risk: Instagram may rate-limit or flag accounts that download a lot. The app suggests a secondary account.
+
+Instagram changes these endpoints without notice. The
 first implementation task is a spike that confirms which ones work and records the exact query id and headers.
 Each extractor gets saved-response test fixtures, so a broken format is caught by a test instead of by users.
 Requirement 3.5 maps `Unrecognized` and `Blocked` to "Downloads from Instagram are not working right now".

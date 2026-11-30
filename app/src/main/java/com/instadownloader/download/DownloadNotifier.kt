@@ -16,6 +16,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.work.ForegroundInfo
+import com.instadownloader.MainActivity
 import com.instadownloader.R
 import com.instadownloader.data.ErrorType
 import com.instadownloader.domain.isRetryable
@@ -109,7 +110,13 @@ class DownloadNotifier @Inject constructor(
             .setContentText(context.getString(error.message))
             .setAutoCancel(true)
             .setContentIntent(openAppIntent())
-        if (error.isRetryable) {
+        if (error == ErrorType.LOGIN_REQUIRED) {
+            // Opens the app, which shows the login page and then retries this post.
+            val login = Intent(context, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_SHARED_TEXT, "https://www.instagram.com/p/$shortcode/")
+            b.setContentIntent(activity(shortcode, 5, login))
+            b.addAction(0, context.getString(R.string.action_log_in), activity(shortcode, 6, login))
+        } else if (error.isRetryable) {
             b.addAction(0, context.getString(R.string.action_retry), broadcast(shortcode, NotificationActionReceiver.ACTION_RETRY))
         }
         post(resultId(shortcode), b.build())

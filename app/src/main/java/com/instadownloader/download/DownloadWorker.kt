@@ -11,6 +11,8 @@ import com.instadownloader.data.DownloadRepository
 import com.instadownloader.data.DownloadStatus
 import com.instadownloader.data.ErrorType
 import com.instadownloader.domain.toErrorType
+import com.instadownloader.data.InstagramSession
+import com.instadownloader.extract.ExtractError
 import com.instadownloader.extract.ExtractException
 import com.instadownloader.extract.HttpRecorder
 import com.instadownloader.extract.VideoExtractor
@@ -37,6 +39,7 @@ class DownloadWorker @AssistedInject constructor(
     private val notifier: DownloadNotifier,
     private val recorder: HttpRecorder,
     private val reports: ReportStore,
+    private val session: InstagramSession,
 ) : CoroutineWorker(context, params) {
 
     private val shortcode get() = inputData.getString(KEY_SHORTCODE).orEmpty()
@@ -58,7 +61,11 @@ class DownloadWorker @AssistedInject constructor(
                 val error = (e as? ExtractException)?.error?.toString() ?: e.toString()
                 reports.save(code, error, runAttemptCount + 1, recorded)
                 return when (e) {
-                    is ExtractException -> fail(code, e.error.toErrorType())
+                    is ExtractException -> {
+                        // Instagram rejected the session: forget it so the app asks to log in again.
+                        if (e.error == ExtractError.LoginRequired) session.clearSession()
+                        fail(code, e.error.toErrorType())
+                    }
                     is IOException -> retryOrFail(code, e)
                     else -> throw e
                 }

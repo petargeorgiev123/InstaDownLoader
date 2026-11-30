@@ -127,9 +127,73 @@ class InstagramExtractorsTest {
         assertEquals(ExtractError.Blocked, OgMetaExtractor(client, base).extract("ABC").error())
     }
 
-    @Test fun rateLimitJsonIsBlocked() = runTest {
+    @Test fun requireLoginJsonIsLoginRequired() = runTest {
+        // Instagram's answer to an anonymous GraphQL request on 2026-11-30.
         route("/graphql/query", """{"message":"Please wait a few minutes before you try again.","require_login":true,"status":"fail"}""")
-        assertEquals(ExtractError.Blocked, GraphQlExtractor(client, base).extract("ABC").error())
+        assertEquals(ExtractError.LoginRequired, GraphQlExtractor(client, base).extract("ABC").error())
+        route("/graphql/query", """{"message":"Please wait a few minutes before you try again.","require_login":true,"status":"fail"}""", code = 401)
+        assertEquals(ExtractError.LoginRequired, GraphQlExtractor(client, base).extract("ABC").error())
+    }
+
+    @Test fun graphQlSendsCsrfToken() = runTest {
+        route("/graphql/query", """{"data":{"xdt_shortcode_media":null}}""")
+        GraphQlExtractor(client, base, csrfToken = { "tok123" }).extract("ABC")
+        assertEquals("tok123", server.takeRequest().getHeader("X-CSRFToken"))
+    }
+
+    // --- Logged-in media API ---
+
+    private val mediaPath = "/api/v1/media/${MediaInfoExtractor.mediaId("ABC")}/info/"
+
+    @Test fun mediaIdFromShortcode() {
+        assertEquals("0", MediaInfoExtractor.mediaId("A"))
+        assertEquals("1", MediaInfoExtractor.mediaId("B"))
+        assertEquals("64", MediaInfoExtractor.mediaId("BA"))
+        assertEquals("4095", MediaInfoExtractor.mediaId("__"))
+        // Only the first 11 characters encode the id.
+        assertEquals(MediaInfoExtractor.mediaId("DgVONB3I6AJ"), MediaInfoExtractor.mediaId("DgVONB3I6AJxyz"))
+    }
+
+    @Test fun mediaInfoVideo() = runTest {
+        route(
+            mediaPath,
+            """{"items":[{"code":"ABC","media_type":2,
+               "video_versions":[{"type":101,"url":"https://scontent.cdninstagram.com/v.mp4?a=1\u0026b=2"},{"url":"https://x/low.mp4"}],
+               "image_versions2":{"candidates":[{"url":"https://scontent.cdninstagram.com/t.jpg"}]},
+               "user":{"username":"reel.owner"}}],"num_results":1,"status":"ok"}""",
+        )
+        val info = MediaInfoExtractor(client, base, csrfToken = { "tok" }).extract("ABC").getOrThrow()
+        assertEquals(
+            VideoInfo("ABC", "https://scontent.cdninstagram.com/v.mp4?a=1&b=2", "reel.owner", "https://scontent.cdninstagram.com/t.jpg"),
+            info,
+        )
+        val request = server.takeRequest()
+        assertEquals("GET", request.method)
+        assertEquals(IG_APP_ID, request.getHeader("X-IG-App-ID"))
+        assertEquals("tok", request.getHeader("X-CSRFToken"))
+    }
+
+    @Test fun mediaInfoPhotoIsNoVideo() = runTest {
+        route(mediaPath, """{"items":[{"media_type":1,"image_versions2":{"candidates":[{"url":"https://x/p.jpg"}]},"user":{"username":"u"}}]}""")
+        assertEquals(ExtractError.NoVideo, MediaInfoExtractor(client, base).extract("ABC").error())
+    }
+
+    @Test fun mediaInfoNotFound() = runTest {
+        route(mediaPath, """{"message":"Media not found or unavailable","status":"fail"}""", code = 400)
+        assertEquals(ExtractError.NotFound, MediaInfoExtractor(client, base).extract("ABC").error())
+        route(mediaPath, """{"items":[],"num_results":0,"status":"ok"}""")
+        assertEquals(ExtractError.NotFound, MediaInfoExtractor(client, base).extract("ABC").error())
+    }
+
+    @Test fun mediaInfoExpiredSessionIsLoginRequired() = runTest {
+        route(mediaPath, """{"message":"login_required","status":"fail"}""", code = 401)
+        assertEquals(ExtractError.LoginRequired, MediaInfoExtractor(client, base).extract("ABC").error())
+    }
+
+    @Test fun mediaInfoWithoutSessionMakesNoRequest() = runTest {
+        val result = MediaInfoExtractor(client, base, loggedIn = { false }).extract("ABC")
+        assertEquals(ExtractError.LoginRequired, result.error())
+        assertEquals(0, server.requestCount)
     }
 
     @Test fun requestsAreTaggedWithShortcode() = runTest {
@@ -151,10 +215,10 @@ class InstagramExtractorsTest {
         assertEquals(ExtractError.NoVideo, EmbedExtractor(client, base).extract("ABC").error())
     }
 
-    @Test fun loginRedirectIsBlocked() = runTest {
+    @Test fun loginRedirectIsLoginRequired() = runTest {
         routes["/p/ABC/embed/captioned/"] = MockResponse().setResponseCode(302).setHeader("Location", "/accounts/login/?next=x")
         route("/accounts/login/", "<html>Log in</html>")
-        assertEquals(ExtractError.Blocked, EmbedExtractor(client, base).extract("ABC").error())
+        assertEquals(ExtractError.LoginRequired, EmbedExtractor(client, base).extract("ABC").error())
     }
 
     // --- og:video ---

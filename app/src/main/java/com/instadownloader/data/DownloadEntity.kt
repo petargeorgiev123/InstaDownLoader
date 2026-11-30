@@ -7,7 +7,7 @@ import androidx.room.TypeConverter
 
 enum class DownloadStatus { QUEUED, EXTRACTING, DOWNLOADING, DONE, FAILED, CANCELLED }
 
-enum class ErrorType { PRIVATE, NOT_FOUND, NO_VIDEO, BLOCKED, UNRECOGNIZED, NETWORK, NO_SPACE }
+enum class ErrorType { PRIVATE, NOT_FOUND, NO_VIDEO, BLOCKED, UNRECOGNIZED, NETWORK, NO_SPACE, LOGIN_REQUIRED }
 
 /** One row per post: downloading a post again reuses its row. */
 @Entity(tableName = "downloads", indices = [Index(value = ["shortcode"], unique = true)])

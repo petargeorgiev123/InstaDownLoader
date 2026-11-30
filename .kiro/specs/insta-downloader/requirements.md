@@ -116,7 +116,11 @@ InstaDownLoader, and have the video download by itself, so that I can stay in In
 2. The app SHALL save to the Gallery without asking for storage permission on Android 10 and newer.
 3. On Android 13 and newer, the app SHALL ask for notification permission the first time a download starts,
    and downloads SHALL still work if the user refuses.
-4. The app SHALL NOT ask for or store the user's Instagram password.
+4. The app SHALL NOT see or store the user's Instagram password. Because Instagram no longer shows posts to
+   logged-out visitors (confirmed 2026-11-30, see `design.md`), the user logs in once on Instagram's own login
+   page inside the app; the app SHALL keep only the resulting session cookies, in its private storage, SHALL
+   send them only to `instagram.com`, and SHALL offer Log out to remove them. WHEN a download needs a session
+   and there is none or it expired THEN the app SHALL show the login page and start the download afterwards.
 5. The app SHALL NOT send links, history or any other data to servers other than Instagram's.
 6. The app SHALL show, on first launch, a short notice that the user must only download content they have the
    right to save.

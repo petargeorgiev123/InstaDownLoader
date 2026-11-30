@@ -156,6 +156,14 @@ _(2.3)_ point to the acceptance criteria in `requirements.md`.
   - [ ] 11.5 Compose UI tests
     - Notice shown once; invalid pasted link shows the error; history rows render each status; delete dialog.
 
+- [ ] 13. Instagram login (spike outcome: no method works without login)
+  - [x] 13.1 `LoginActivity` (WebView on Instagram's login page), `InstagramSession`, `WebViewCookieJar`
+    limited to instagram.com; account card with Log in / Log out on the home screen.
+  - [x] 13.2 `MediaInfoExtractor` (`/api/v1/media/<id>/info/`) first in the chain; `LoginRequired` error,
+    login prompt before shared downloads, Log in action on the failure notification. Unit tests.
+  - [ ] 13.3 Manual check on a phone: log in, share a public Reel, confirm it downloads.
+    - _(5.4)_
+
 - [ ] 12. Final checks
   - [ ] 12.1 Privacy review
     - Confirm the only hosts called are `instagram.com` and Instagram's CDN, no analytics/crash libraries, no
