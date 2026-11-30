@@ -12,6 +12,7 @@ import com.instadownloader.data.DownloadStatus
 import com.instadownloader.data.ErrorType
 import com.instadownloader.domain.toErrorType
 import com.instadownloader.extract.ExtractException
+import com.instadownloader.extract.HttpRecorder
 import com.instadownloader.extract.VideoExtractor
 import com.instadownloader.extract.VideoInfo
 import dagger.assisted.Assisted
@@ -34,6 +35,8 @@ class DownloadWorker @AssistedInject constructor(
     private val store: VideoStore,
     private val repository: DownloadRepository,
     private val notifier: DownloadNotifier,
+    private val recorder: HttpRecorder,
+    private val reports: ReportStore,
 ) : CoroutineWorker(context, params) {
 
     private val shortcode get() = inputData.getString(KEY_SHORTCODE).orEmpty()
@@ -49,13 +52,18 @@ class DownloadWorker @AssistedInject constructor(
             showProgress(owner = null, percent = null, preparing = true)
             repository.updateStatus(code, DownloadStatus.EXTRACTING)
 
-            val info = extractor.extract(code).getOrElse { e ->
+            val extracted = extractor.extract(code)
+            val recorded = recorder.take(code)
+            val info = extracted.getOrElse { e ->
+                val error = (e as? ExtractException)?.error?.toString() ?: e.toString()
+                reports.save(code, error, runAttemptCount + 1, recorded)
                 return when (e) {
                     is ExtractException -> fail(code, e.error.toErrorType())
                     is IOException -> retryOrFail(code, e)
                     else -> throw e
                 }
             }
+            reports.delete(code)
             repository.updateVideoInfo(code, info.owner, info.thumbnailUrl)
             repository.updateStatus(code, DownloadStatus.DOWNLOADING)
             showProgress(info.owner, null, preparing = false)

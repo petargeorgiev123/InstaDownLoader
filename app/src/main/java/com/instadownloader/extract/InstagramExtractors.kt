@@ -33,7 +33,10 @@ abstract class InstagramExtractor(
 
     override suspend fun extract(shortcode: String): Result<VideoInfo> = withContext(Dispatchers.IO) {
         try {
-            client.newCall(request(shortcode)).execute().use { response ->
+            val request = request(shortcode).newBuilder()
+                .tag(ShortcodeTag::class.java, ShortcodeTag(shortcode, javaClass.simpleName))
+                .build()
+            client.newCall(request).execute().use { response ->
                 statusError(response)?.let { return@withContext fail(it) }
                 val body = response.body?.string().orEmpty()
                 if (isLoginPage(response, body)) return@withContext fail(ExtractError.Blocked)
@@ -52,10 +55,17 @@ abstract class InstagramExtractor(
         else -> ExtractError.Unrecognized
     }
 
+    /**
+     * Login wall, rate limit, or the generic error page. Instagram serves the error page with HTTP 200
+     * (`"pageID":"httpErrorPage"`) both for missing posts and for requests it refuses without login,
+     * so it can't be told apart from a block and is treated as one (retryable).
+     */
     private fun isLoginPage(response: Response, body: String): Boolean {
         val path = response.request.url.encodedPath
         return path.startsWith("/accounts/login") || path.startsWith("/challenge") ||
-            (body.length < 2_000_000 && body.contains("\"require_login\":true"))
+            body.contains("\"require_login\":true") ||
+            body.contains("\"pageID\":\"httpErrorPage\"") ||
+            body.contains("Please wait a few minutes before you try again")
     }
 
     protected fun page(path: String): HttpUrl = baseUrl.resolve(path) ?: error("bad path $path")
@@ -146,8 +156,9 @@ class EmbedExtractor(
             ?: findEscapedVideoUrl(body)
         if (videoSrc != null) return Result.success(VideoInfo(shortcode, videoSrc.unescapeUrl(), owner, image))
 
-        // 3. No video: work out why.
-        if (doc.selectFirst(".EmbedIsBroken, .EmbedBrokenMedia") != null) return fail(ExtractError.NotFound)
+        // 3. No video: work out why. The "broken embed" page is also shown for public posts when
+        // Instagram refuses the request, so it is not proof that the post is gone.
+        if (doc.selectFirst(".EmbedIsBroken, .EmbedBrokenMedia") != null) return fail(ExtractError.Blocked)
         if (image != null && doc.selectFirst(".EmbeddedMedia, .EmbeddedMediaImage") != null &&
             doc.selectFirst(".VideoContainer, .EmbeddedMediaVideo, [data-media-type=GraphVideo]") == null
         ) {

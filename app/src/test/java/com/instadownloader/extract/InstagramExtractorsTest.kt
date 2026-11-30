@@ -116,9 +116,31 @@ class InstagramExtractorsTest {
         assertEquals("https://cdn/v3.mp4?a=1&b=2", EmbedExtractor(client, base).extract("ABC").getOrThrow().videoUrl)
     }
 
-    @Test fun embedBrokenIsNotFound() = runTest {
-        route("/p/ABC/embed/captioned/", """<html><body><div class="EmbedIsBroken">This post is unavailable</div></body></html>""")
-        assertEquals(ExtractError.NotFound, EmbedExtractor(client, base).extract("ABC").error())
+    @Test fun embedBrokenIsBlocked() = runTest {
+        route("/p/ABC/embed/captioned/", """<html><body><div class="EmbedBrokenMedia">This post is unavailable</div></body></html>""")
+        assertEquals(ExtractError.Blocked, EmbedExtractor(client, base).extract("ABC").error())
+    }
+
+    @Test fun genericErrorPageIsBlocked() = runTest {
+        // What Instagram returned for a public Reel to an anonymous request on 2026-11-30.
+        route("/p/ABC/", """<html><script>{"polarisRouteConfig":{"pageID":"httpErrorPage"},"url":"\/p\/ABC\/"}</script></html>""")
+        assertEquals(ExtractError.Blocked, OgMetaExtractor(client, base).extract("ABC").error())
+    }
+
+    @Test fun rateLimitJsonIsBlocked() = runTest {
+        route("/graphql/query", """{"message":"Please wait a few minutes before you try again.","require_login":true,"status":"fail"}""")
+        assertEquals(ExtractError.Blocked, GraphQlExtractor(client, base).extract("ABC").error())
+    }
+
+    @Test fun requestsAreTaggedWithShortcode() = runTest {
+        var tag: ShortcodeTag? = null
+        val tagging = client.newBuilder().addInterceptor { chain ->
+            tag = chain.request().tag(ShortcodeTag::class.java)
+            chain.proceed(chain.request())
+        }.build()
+        route("/p/ABC/", "<html></html>")
+        OgMetaExtractor(tagging, base).extract("ABC")
+        assertEquals(ShortcodeTag("ABC", "OgMetaExtractor"), tag)
     }
 
     @Test fun embedPhotoIsNoVideo() = runTest {

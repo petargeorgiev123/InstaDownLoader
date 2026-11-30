@@ -11,6 +11,7 @@ import com.instadownloader.data.DownloadStatus
 import com.instadownloader.data.SettingsRepository
 import com.instadownloader.domain.StartDownloadUseCase
 import com.instadownloader.domain.StartResult
+import com.instadownloader.download.ReportStore
 import com.instadownloader.download.VideoStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +33,11 @@ class MainViewModel @Inject constructor(
     private val startDownload: StartDownloadUseCase,
     private val repository: DownloadRepository,
     private val store: VideoStore,
+    private val reports: ReportStore,
 ) : ViewModel() {
+
+    /** Text of the failure report of a post, to share with the developer. */
+    suspend fun reportText(shortcode: String): String? = withContext(Dispatchers.IO) { reports.read(shortcode) }
 
     /** null while loading. */
     val noticeAccepted: StateFlow<Boolean?> =
@@ -93,6 +98,7 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             if (row.status !in FINISHED) startDownload.cancel(row.shortcode)
             if (alsoFile) row.fileUri?.let { withContext(Dispatchers.IO) { store.delete(Uri.parse(it)) } }
+            withContext(Dispatchers.IO) { reports.delete(row.shortcode) }
             repository.delete(row.shortcode)
         }
     }

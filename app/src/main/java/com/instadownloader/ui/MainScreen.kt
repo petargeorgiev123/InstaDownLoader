@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -49,6 +50,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -72,6 +74,7 @@ import com.instadownloader.domain.message
 import com.instadownloader.download.VideoIntents
 import com.instadownloader.extract.LinkParser
 import com.instadownloader.extract.ParsedLink
+import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
 
@@ -141,6 +144,7 @@ private fun HomeScreen(viewModel: MainViewModel) {
     var link by rememberSaveable { mutableStateOf("") }
     var copied by remember { mutableStateOf<String?>(null) }
     var toDelete by remember { mutableStateOf<DownloadEntity?>(null) }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
         viewModel.messages.collect { snackbar.showSnackbar(context.getString(it)) }
@@ -203,6 +207,24 @@ private fun HomeScreen(viewModel: MainViewModel) {
                     onRetry = { viewModel.retry(row) },
                     onCancel = { viewModel.cancel(row) },
                     onDelete = { toDelete = row },
+                    onReport = {
+                        scope.launch {
+                            val text = viewModel.reportText(row.shortcode)
+                            if (text == null) {
+                                snackbar.showSnackbar(context.getString(R.string.no_report))
+                            } else {
+                                context.startActivity(
+                                    Intent.createChooser(
+                                        Intent(Intent.ACTION_SEND)
+                                            .setType("text/plain")
+                                            .putExtra(Intent.EXTRA_SUBJECT, "InstaDownLoader report ${row.shortcode}")
+                                            .putExtra(Intent.EXTRA_TEXT, text),
+                                        null,
+                                    ),
+                                )
+                            }
+                        }
+                    },
                 )
                 HorizontalDivider()
             }
@@ -227,6 +249,7 @@ private fun HistoryRow(
     onRetry: () -> Unit,
     onCancel: () -> Unit,
     onDelete: () -> Unit,
+    onReport: () -> Unit,
 ) {
     val uri = row.fileUri?.let(Uri::parse)
     val playable = row.status == DownloadStatus.DONE && !fileMissing && uri != null
@@ -279,7 +302,11 @@ private fun HistoryRow(
                         if (playable) TextButton(onClick = { uri?.let(onShare) }) { Text(stringResource(R.string.action_share)) }
                         if (fileMissing) TextButton(onClick = onRetry) { Text(stringResource(R.string.action_download_again)) }
                     }
-                    DownloadStatus.FAILED, DownloadStatus.CANCELLED ->
+                    DownloadStatus.FAILED -> {
+                        TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
+                        TextButton(onClick = onReport) { Text(stringResource(R.string.send_report)) }
+                    }
+                    DownloadStatus.CANCELLED ->
                         TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
                 }
                 TextButton(onClick = onDelete) { Text(stringResource(R.string.delete)) }
