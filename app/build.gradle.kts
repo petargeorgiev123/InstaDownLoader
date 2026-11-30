@@ -68,6 +68,24 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// Print failures in full and a one-line count per test task, so CI logs show what ran.
+tasks.withType<Test>().configureEach {
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+    afterSuite(
+        KotlinClosure2<TestDescriptor, TestResult, Unit>({ desc, result ->
+            if (desc.parent == null) {
+                println(
+                    "Unit tests: ${result.testCount} run, ${result.failedTestCount} failed, " +
+                        "${result.skippedTestCount} skipped",
+                )
+            }
+        }),
+    )
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
