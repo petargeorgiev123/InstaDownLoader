@@ -45,11 +45,16 @@ class HttpRecorder @Inject constructor() : Interceptor {
             "video_url", "video_versions", "og:video", "contextJSON", "xdt_shortcode_media",
             "xdt_api__v1__media__shortcode__web_info", "EmbedBrokenMedia", "EmbedIsBroken",
             "require_login", "httpErrorPage", "is_video", "media_type", "Please wait a few minutes",
+            "login_required", "checkpoint_required", "/challenge/", "Sorry, this page", "isn't available",
         )
 
         internal fun summarize(tag: ShortcodeTag, method: String, response: Response, body: String): String = buildString {
             appendLine("### ${tag.extractor}: $method ${response.request.url.redact()} -> HTTP ${response.code}")
-            response.priorResponse?.let { appendLine("redirected from: ${it.request.url.redact()} (HTTP ${it.code})") }
+            response.priorResponse?.let { prior ->
+                appendLine("redirected from: ${prior.request.url.redact()} (HTTP ${prior.code})")
+                // Where Instagram sent the request: login page, security check or the home page.
+                prior.header("Location")?.let { appendLine("redirect location: ${it.substringBefore('?')}") }
+            }
             appendLine("content-type: ${response.header("Content-Type")} size: ${body.length}")
             Regex("""<title[^>]*>([^<]*)""").find(body)?.let { appendLine("title: ${it.groupValues[1].trim().take(120)}") }
             Regex(""""pageID":"([A-Za-z]+)"""").find(body)?.let { appendLine("pageID: ${it.groupValues[1]}") }

@@ -11,6 +11,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import com.instadownloader.data.WebViewCookieJar
+import com.instadownloader.data.WebViewUserAgent
 import com.instadownloader.extract.HttpRecorder
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
@@ -18,7 +19,7 @@ import javax.inject.Singleton
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
-/** Desktop browser user agent: Instagram serves its public web pages to it without login. */
+/** Fallback when the WebView user agent can't be read (see [WebViewUserAgent]). */
 const val BROWSER_USER_AGENT =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
         "Chrome/130.0.0.0 Safari/537.36"
@@ -29,15 +30,20 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideOkHttpClient(recorder: HttpRecorder, cookieJar: WebViewCookieJar): OkHttpClient = OkHttpClient.Builder()
+    fun provideOkHttpClient(
+        recorder: HttpRecorder,
+        cookieJar: WebViewCookieJar,
+        userAgent: WebViewUserAgent,
+    ): OkHttpClient = OkHttpClient.Builder()
         // Instagram session from the in-app login; sent to instagram.com only.
         .cookieJar(cookieJar)
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
+        // Same browser identity as the login page, so Instagram accepts the session.
         .addInterceptor { chain ->
             chain.proceed(
                 chain.request().newBuilder()
-                    .header("User-Agent", BROWSER_USER_AGENT)
+                    .header("User-Agent", userAgent.value)
                     .build()
             )
         }

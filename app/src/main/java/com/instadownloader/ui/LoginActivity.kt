@@ -11,6 +11,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.lifecycle.lifecycleScope
 import com.instadownloader.data.InstagramSession
+import com.instadownloader.data.WebViewUserAgent
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -25,6 +26,8 @@ class LoginActivity : ComponentActivity() {
 
     @Inject lateinit var session: InstagramSession
 
+    @Inject lateinit var userAgent: WebViewUserAgent
+
     private lateinit var web: WebView
     private var done = false
 
@@ -38,8 +41,8 @@ class LoginActivity : ComponentActivity() {
             settings.domStorageEnabled = true
             settings.allowFileAccess = false
             settings.allowContentAccess = false
-            // Some sites refuse logins from embedded WebViews ("; wv" in the user agent).
-            settings.userAgentString = settings.userAgentString.replace("; wv", "")
+            // Without "; wv" (some sites refuse embedded WebViews), and the same value the downloads send.
+            settings.userAgentString = userAgent.value
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     val host = request.url.host ?: return true
